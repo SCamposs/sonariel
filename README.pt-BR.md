@@ -2,7 +2,7 @@
 
 # Sonariel
 
-**Versão atual: [v0.6.1](https://github.com/SCamposs/sonariel/releases/tag/v0.6.1).** Completa a receita Medium FP32 / SAME-L com encoder FP32 opcional e transformação 0,65 para áudio de entrada, mantendo os fluxos mais claros e o instalador personalizado. Mantém a interface EN/pt-BR e as ferramentas de produção existentes. [Relatório da revisão](docs/releases/v0.6.1-validation.md). A criação de loops fica desativada na distribuição; áudios anteriores são preservados. Instalação/uso básico no Windows validados. O ciclo completo v0.3.2 → v0.4.0 por instalador/atualizador não foi testado; essa ressalva documentada foi aceita pelo mantenedor. Consulte o [relatório da Fase 2.7](docs/PHASE2_7.pt-BR.md).
+**Versão atual: [v0.6.2](https://github.com/SCamposs/sonariel/releases/tag/v0.6.2).** Manutenção com verificação de versão do núcleo, proteção da substituição de arquivos em uso e destino correto do atualizador. Mantém música, voz, FX e receitas Medium FP32 / SAME-L. [Validação e limitações](docs/releases/v0.6.2-validation.md). O ciclo completo do instalador/atualizador não foi exercitado nesta manutenção. A criação de loops permanece desativada.
 
 **Produção de áudio local, com direção pelo seu agente de IA conectado.**
 

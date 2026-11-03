@@ -31,7 +31,7 @@ O endpoint do app é `https://github.com/SCamposs/sonariel/releases/latest/downl
 
 ## Comportamento no aplicativo
 
-A investigação de [identidade do runtime](RUNTIME_IDENTITY.md) acrescenta verificações da versão real antes do empacotamento e da conexão, recusa de servidor incompatível, guardas NSIS para arquivos ocupados e identidade após cópia, e destino `/D` fixado na árvore do app que iniciou a atualização. São correções de fonte ainda sem nova release; o ciclo real instalador/atualizador não foi executado nesta rodada por decisão do mantenedor.
+A investigação de [identidade do runtime](RUNTIME_IDENTITY.md) acrescenta verificações da versão real antes do empacotamento e da conexão, recusa de servidor incompatível, guardas NSIS para arquivos ocupados e identidade após cópia, e destino `/D` fixado na árvore do app que iniciou a atualização. Essas proteções integram a manutenção v0.6.2; o ciclo real instalador/atualizador continua NÃO TESTADO nesta rodada por decisão do mantenedor. Consulte docs/releases/v0.6.2-validation.md.
 
 A consulta padrão acontece ao abrir e a cada hora. A pessoa pode desativá-la e verificar manualmente. A bolinha âmbar sinaliza atualização sem abrir um modal automaticamente. Somente **Atualizar e reiniciar** inicia download/instalação. Não há downgrade automático nem instalação de arquivo escolhido pelo frontend.
 

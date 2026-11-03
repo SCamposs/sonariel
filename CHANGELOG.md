@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.2
+
+- Reject mismatched installed or live core versions before desktop/MCP operations, with explicit installation diagnostics.
+- Validate packaged core identity during build and after NSIS installation; refuse replacement when core/Python runtime files are busy.
+- Bind updater installation to the running application directory, preserving paths with spaces and Unicode.
+- Preserve engine profiles, models, audio, presets and MCP contracts. No new inference or model download is required.
+- See [validation and installer lifecycle limitations](docs/releases/v0.6.2-validation.md).
+
 ## 0.6.1
 
 - Complete the optional Medium FP32 source-audio path with a pinned SAME-L FP32 encoder, independent readiness, verified reuse and an explicit extra 1.72 GB download choice. Preserve text fidelity and compact profiles.
