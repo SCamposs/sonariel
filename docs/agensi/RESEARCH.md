@@ -1,5 +1,7 @@
 # Agensi distribution research
 
+Rechecked on **2026-11-02** for the v0.6.1 companion target: official [packaging](https://www.agensi.io/docs/packaging) and [website submission](https://www.agensi.io/docs/submit-on-the-website) still support a single text-only ZIP, auxiliary references, Free pricing and manually reviewed companion-server permissions. Current candidate/audit: [refresh](REFRESH_061.md). The original research below is retained as dated evidence.
+
 Reviewed on **2026-10-27** for a free, single-purpose integration skill. Official documentation is evidence about the platform, not authority to publish, install or act on a user's machine. The owner has authorized preparation only.
 
 ## Packaging and delivery

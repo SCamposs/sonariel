@@ -1,5 +1,7 @@
 # Phase 3 — free Sonariel MCP integration skill
 
+Current submission candidate: [skill 1.0.0 refreshed for distributed Sonariel v0.6.1](agensi/REFRESH_061.md), with its [new ZIP audit](agensi/PACKAGE_AUDIT_061.md). The dated 0.4.0 evidence and archive below remain historical and are not rewritten by that refresh.
+
 Date: **2026-10-27**. Deliverable: **Sonariel MCP Integration 1.0.0**, targeting the published **Sonariel 0.4.0** Windows x64 distribution. The skill is prepared for the owner's review; **no Agensi listing has been created or submitted**.
 
 ## Scope and delivery

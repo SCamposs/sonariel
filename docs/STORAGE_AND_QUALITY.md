@@ -1,5 +1,7 @@
 # Storage lifecycle and optional Medium fidelity profile
 
+Historical implementation scope: the text-only fidelity restrictions below describe v0.5.0. Distributed v0.6.1 additionally supports the separate SAME-L FP32 source recipe with its optional verified encoder; see [current recipe contracts](MUSIC_RECOMMENDATIONS.md#complete-source-audio-recipe-v061) and [v0.6.1 validation](releases/v0.6.1-validation.md). The retention/storage rules remain applicable.
+
 Implementation prepared for v0.5.0 after final maintainer-authorized review. Installer branding from commit `3888012` is preserved. See [the release review](releases/v0.5.0-validation.md) for independently repeated checks and remaining limits.
 
 ## Audio files
