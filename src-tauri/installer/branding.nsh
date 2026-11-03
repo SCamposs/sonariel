@@ -1,5 +1,6 @@
-; Appearance only. Tauri retains all pages, callbacks, install/update/uninstall
-; sections, passive-mode behavior and WebView2 handling. No custom template.
+; Tauri retains its standard template/pages, update/uninstall and WebView2 flow.
+; The separate runtime hooks only refuse occupied/mismatched installations.
+!include "${__FILEDIR__}\runtime.nsh"
 !define MUI_BGCOLOR "EDE7D9"
 !define MUI_TEXTCOLOR "17121C"
 !define MUI_INSTFILESPAGE_COLORS "EDE7D9 17121C"

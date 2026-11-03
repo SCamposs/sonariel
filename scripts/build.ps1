@@ -17,6 +17,9 @@ try {
     $stableWorker = Join-Path $root 'core/sonariel/recipes/stable_worker.py'
     & '.\.venv\Scripts\python.exe' -m PyInstaller --noconfirm --clean --onedir --name sonariel-core --paths core --collect-data sonariel --add-data "$voiceWorker;sonariel/recipes" --add-data "$stableWorker;sonariel/recipes" --add-binary "$nativeFx;sonariel/bin" --distpath build/runtime --workpath build/pyinstaller --specpath build core/entry.py
     if ($LASTEXITCODE -ne 0) { throw 'Core bundle failed' }
+    $version = (Get-Content -Raw package.json | ConvertFrom-Json).version
+    & '.\.venv\Scripts\python.exe' scripts/check-runtime.py $runtimeExecutable $version
+    if ($LASTEXITCODE -ne 0) { throw 'Packaged runtime identity does not match the application. Desktop packaging was not started.' }
     & '.\.venv\Scripts\python.exe' scripts/collect-notices.py
     if ($LASTEXITCODE -ne 0) { throw 'License collection failed' }
     if (-not $CoreOnly) {

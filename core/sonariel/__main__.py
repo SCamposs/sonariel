@@ -32,6 +32,14 @@ def connection(start: bool = True) -> dict:
             info = json.loads(registry.read_text())
             response = requests.get(info["url"] + "/health", headers={"Authorization": "Bearer " + info["token"]}, timeout=1)
             if response.status_code == 200:
+                health = response.json()
+                if health.get("service") != "Sonariel" or health.get("version") != __version__:
+                    raise RuntimeError(
+                        f"Núcleo local incompatível: esperado Sonariel {__version__}, "
+                        f"recebido {health.get('service')} {health.get('version')}. "
+                        "Feche as conexões do Sonariel e revise a instalação usada pelo aplicativo e pelo MCP. "
+                        "Nenhum processo ou arquivo foi alterado."
+                    )
                 return info
         except (OSError, ValueError, requests.RequestException):
             pass
@@ -218,12 +226,21 @@ def main():
         sys.stdout.reconfigure(encoding="utf-8")
     if hasattr(sys.stdin, "reconfigure"):
         sys.stdin.reconfigure(encoding="utf-8")
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=["serve", "mcp", "rpc", "connection"])
+    parser.add_argument("mode", choices=["serve", "mcp", "rpc", "connection", "identity"])
+    parser.add_argument("--expected-version")
     parser.add_argument("method", nargs="?")
     parser.add_argument("arguments", nargs="?", default="{}")
     args = parser.parse_args()
-    if args.mode == "serve":
+    if args.mode == "identity":
+        # Installation/build identity only: no Store, server, queue or trash lifecycle.
+        identity = {"service": "Sonariel", "version": __version__}
+        print(json.dumps(identity))
+        if args.expected_version and args.expected_version != __version__:
+            sys.exit(1)
+    elif args.mode == "serve":
         serve()
     elif args.mode == "mcp":
         mcp()

@@ -23,6 +23,13 @@ impl Drop for InstallingGuard<'_> {
     }
 }
 
+#[cfg(windows)]
+fn nsis_destination(directory: &std::path::Path) -> std::ffi::OsString {
+    let mut argument = std::ffi::OsString::from("/D=");
+    argument.push(directory);
+    argument
+}
+
 #[tauri::command]
 pub async fn updates_check(
     app: tauri::AppHandle,
@@ -31,9 +38,15 @@ pub async fn updates_check(
     if state.installing.load(Ordering::SeqCst) {
         return Err("Atualização em andamento".into());
     }
-    let update = app
-        .updater_builder()
-        .timeout(Duration::from_secs(20))
+    let builder = app.updater_builder().timeout(Duration::from_secs(20));
+    #[cfg(windows)]
+    let builder = {
+        // NSIS /D must be last and unquoted, including when the path has spaces.
+        // Bind updates to this executable's tree, not another registry-selected copy.
+        let destination = nsis_destination(&app.path().resource_dir().map_err(|e| e.to_string())?);
+        builder.clear_installer_args().installer_arg(destination)
+    };
+    let update = builder
         .build()
         .map_err(|e| e.to_string())?
         .check()
@@ -55,6 +68,18 @@ pub async fn updates_check(
         .unwrap_or(Value::Null);
     *state.available.lock().map_err(|e| e.to_string())? = update;
     Ok(result)
+}
+
+#[cfg(all(test, windows))]
+mod destination_tests {
+    #[test]
+    fn nsis_target_keeps_spaces_and_unicode_without_quotes() {
+        let path = std::path::Path::new(r"C:\Audio Tools\Sessão\Sonariel");
+        assert_eq!(
+            super::nsis_destination(path),
+            r"/D=C:\Audio Tools\Sessão\Sonariel"
+        );
+    }
 }
 
 #[tauri::command]

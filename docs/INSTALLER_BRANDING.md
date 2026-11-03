@@ -9,8 +9,11 @@ Mono fonts. It contains no production assets or simulated telemetry.
 
 `src-tauri/tauri.conf.json` uses Tauri's supported NSIS image/icon settings and
 `installerHooks`. There is **no custom installer template**. The included
-`src-tauri/installer/branding.nsh` only sets Modern UI colors and visual
-initialization callbacks, preserving registers around those callbacks.
+`src-tauri/installer/branding.nsh` retains Modern UI colors and visual
+initialization callbacks, preserving registers around those callbacks. It now
+includes the separate `runtime.nsh` pre/post-install identity guards described in
+[the runtime investigation](RUNTIME_IDENTITY.md); these do not change the artwork
+or replace the Tauri installer template.
 
 Tauri continues to own installation, maintenance, upgrades, WebView2 setup,
 shortcuts, passive/silent operation and uninstallation. The existing per-user
