@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.3
+
+- Discover MCP tools without starting the shared core. Start it on first use and stop it after five idle minutes when the desktop is closed and pending work is clear.
+- Reconnect on the next MCP call while preserving queued work and avoiding replay of uncertain operations.
+
 ## 0.6.2
 
 - Reject mismatched installed or live core versions before desktop/MCP operations, with explicit installation diagnostics.

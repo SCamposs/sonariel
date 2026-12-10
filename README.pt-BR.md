@@ -2,7 +2,7 @@
 
 # Sonariel
 
-**Versão atual: [v0.6.2](https://github.com/SCamposs/sonariel/releases/tag/v0.6.2).** Manutenção com verificação de versão do núcleo, proteção da substituição de arquivos em uso e destino correto do atualizador. Mantém música, voz, FX e receitas Medium FP32 / SAME-L. [Validação e limitações](docs/releases/v0.6.2-validation.md). O ciclo completo do instalador/atualizador não foi exercitado nesta manutenção. A criação de loops permanece desativada.
+**Versão atual: [v0.6.3](https://github.com/SCamposs/sonariel/releases/tag/v0.6.3).** O núcleo compartilhado inicia sob demanda e encerra quando ocioso. [Notas da versão](docs/releases/v0.6.3.md). A criação de loops permanece desativada.
 
 **Produção de áudio local, com direção pelo seu agente de IA conectado.**
 

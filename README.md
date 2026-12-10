@@ -12,7 +12,7 @@ Sonariel is a source-available Windows desktop application that brings music gen
 
 *Real v0.3.2 desktop captures supplied by the author and also used in the portfolio, without the remote-control cursor overlay. The interface shown is in Brazilian Portuguese; v0.4.0 also supports English. These screenshots are interface views, not evidence of an AI generation run or a performance benchmark. [Capture details](docs/SHOWCASE.md).*
 
-**Current release: [v0.6.2](https://github.com/SCamposs/sonariel/releases/tag/v0.6.2).** Maintenance release with core-version checks, guarded runtime replacement and updater directory targeting. Existing music, voice, FX and Medium FP32 / SAME-L recipes are preserved. [Validation and limitations](docs/releases/v0.6.2-validation.md). The complete installer/updater lifecycle was not exercised for this maintenance release. Loop creation remains disabled.
+**Current release: [v0.6.3](https://github.com/SCamposs/sonariel/releases/tag/v0.6.3).** The shared core starts on demand and shuts down when idle. [Release notes](docs/releases/v0.6.3.md). Loop creation remains disabled.
 
 ## From a request to a usable version
 
@@ -60,7 +60,7 @@ These are **queue admission thresholds, not guarantees of sufficient memory**. A
 
 ## Download and install
 
-1. Open the [official releases](https://github.com/SCamposs/sonariel/releases/latest) and download `Sonariel_<version>_x64-setup.exe`. The current stable release is [v0.6.2](https://github.com/SCamposs/sonariel/releases/tag/v0.6.2).
+1. Open the [official releases](https://github.com/SCamposs/sonariel/releases/latest) and download `Sonariel_<version>_x64-setup.exe`.
 2. Install the desktop app. End users do **not** need Node.js, Rust, or a development Python installation. WebView2 is required; the installer offers its bootstrap component when needed.
 3. Prepare a compatible engine separately through the app. Model weights are not bundled. Downloads require internet, disk space, and your authorization; external model terms still apply.
 

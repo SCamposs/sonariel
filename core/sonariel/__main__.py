@@ -13,11 +13,17 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import requests
+import psutil
+from urllib3.exceptions import NewConnectionError
 
+from .capabilities import loop_creation_enabled
 from .environment import HIDDEN
 from . import __version__
 from .service import METHODS, Service
 from .store import Store, data_home
+
+CORE_IDLE_SECONDS = 300
+CORE_IDLE_RESPONSE = {"error": "Núcleo encerrando por inatividade.", "code": "core_idle"}
 
 
 def launch_command(mode: str) -> list[str]:
@@ -51,43 +57,97 @@ def connection(start: bool = True) -> dict:
         raise RuntimeError("Núcleo indisponível")
     home.mkdir(parents=True, exist_ok=True)
     (home / "logs").mkdir(exist_ok=True)
-    with (home / "logs/core.log").open("ab") as log:
-        subprocess.Popen(launch_command("serve"), stdin=subprocess.DEVNULL, stdout=log, stderr=log, **HIDDEN)
-    for _ in range(150):
+    deadline = time.monotonic() + 15
+    child = None
+    while time.monotonic() < deadline:
         found = read()
         if found:
             return found
+        exit_code = child.poll() if child is not None else None
+        if child is None or exit_code == 0:
+            with (home / "logs/core.log").open("ab") as log:
+                child = subprocess.Popen(launch_command("serve"), stdin=subprocess.DEVNULL, stdout=log, stderr=log, **HIDDEN)
+        elif exit_code is not None:
+            break
         time.sleep(.1)
     raise RuntimeError("Núcleo não iniciou. Consulte logs/core.log no diretório de dados.")
 
 
 def rpc(method: str, args: dict | None = None):
-    info = connection()
-    response = requests.post(info["url"] + "/rpc", headers={"Authorization": "Bearer " + info["token"]}, json={"method": method, "args": args or {}}, timeout=300)
-    body = response.json()
-    if "error" in body:
-        raise RuntimeError(body["error"])
-    return body["result"]
+    for attempt in range(2):
+        info = connection()
+        try:
+            response = requests.post(info["url"] + "/rpc", headers={"Authorization": "Bearer " + info["token"]}, json={"method": method, "args": args or {}}, timeout=300)
+        except requests.ConnectionError as error:
+            # A refused TCP connection never submitted the operation. A broken
+            # connection after sending may have committed it; never replay that.
+            cause = error.args[0] if error.args else None
+            if not attempt and isinstance(getattr(cause, "reason", None), NewConnectionError):
+                continue
+            raise
+        body = response.json()
+        if not attempt and response.status_code == 503 and body == CORE_IDLE_RESPONSE:
+            continue
+        if "error" in body:
+            raise RuntimeError(body["error"])
+        return body["result"]
 
 
 def serve():
-    store = Store()
-    lock = (store.home / "run/core.lock").open("a+b")
+    home = data_home()
+    (home / "run").mkdir(parents=True, exist_ok=True)
+    lock = (home / "run/core.lock").open("a+b")
     lock.seek(0)
     if os.name == "nt":
         import msvcrt
         try:
             msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
         except OSError:
+            lock.close()
             return
     else:
         import fcntl
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
+            lock.close()
             return
+    store = Store(home)
     service = Service(store)
     token = secrets.token_urlsafe(32)
+    activity_lock = threading.Lock()
+    last_activity = time.monotonic()
+    in_flight = 0
+    idle_shutdown = False
+    desktop_clients: dict[int, float] = {}
+
+    def reap_idle():
+        nonlocal idle_shutdown, last_activity
+        while not service.stopping.wait(1):
+            with activity_lock:
+                if service.stopping.is_set() or in_flight or time.monotonic() - last_activity < CORE_IDLE_SECONDS:
+                    continue
+                for pid, created in list(desktop_clients.items()):
+                    try:
+                        if psutil.Process(pid).create_time() == created:
+                            continue
+                    except psutil.NoSuchProcess:
+                        pass
+                    except psutil.AccessDenied:
+                        continue
+                    del desktop_clients[pid]
+                if desktop_clients or not service.mutation_lock.acquire(blocking=False):
+                    continue
+                try:
+                    if service.has_pending_work() or service.engine.owned_process():
+                        last_activity = time.monotonic()
+                        continue
+                    idle_shutdown = True
+                    service.stopping.set()
+                finally:
+                    service.mutation_lock.release()
+            server.shutdown()
+            return
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *_):
@@ -109,7 +169,30 @@ def serve():
                 return self.json({"error": "Unauthorized"}, 401)
             parsed = urlparse(self.path)
             if parsed.path == "/health":
+                with activity_lock:
+                    closing = idle_shutdown
+                if closing:
+                    return self.json(CORE_IDLE_RESPONSE, 503)
                 return self.json({"service": "Sonariel", "version": __version__})
+            self.with_activity(self.serve_audio)
+
+        def with_activity(self, action):
+            nonlocal last_activity, in_flight
+            with activity_lock:
+                closing = idle_shutdown
+                if not closing:
+                    in_flight += 1
+            if closing:
+                return self.json(CORE_IDLE_RESPONSE, 503)
+            try:
+                return action()
+            finally:
+                with activity_lock:
+                    in_flight -= 1
+                    last_activity = time.monotonic()
+
+        def serve_audio(self):
+            parsed = urlparse(self.path)
             if parsed.path.startswith("/audio/"):
                 try:
                     asset = store.asset(parsed.path.split("/")[-1])
@@ -151,6 +234,9 @@ def serve():
         def do_POST(self):
             if not self.authorized():
                 return self.json({"error": "Unauthorized"}, 401)
+            self.with_activity(self.handle_rpc)
+
+        def handle_rpc(self):
             if self.path != "/rpc":
                 return self.json({"error": "Not found"}, 404)
             size = int(self.headers.get("Content-Length", "0"))
@@ -158,6 +244,12 @@ def serve():
                 return self.json({"error": "Invalid payload size"}, 400)
             try:
                 request = json.loads(self.rfile.read(size))
+                if request["method"] == "__desktop_attach":
+                    pid = request["args"]["pid"]
+                    created = psutil.Process(pid).create_time()
+                    with activity_lock:
+                        desktop_clients[pid] = created
+                    return self.json({"result": {"attached": True}})
                 prepare_update = request["method"] == "__desktop_prepare_update"
                 result = service.prepare_update() if prepare_update else service.invoke(request["method"], request.get("args"))
                 self.json({"result": result})
@@ -173,16 +265,19 @@ def serve():
     temporary.write_text(json.dumps(info), encoding="utf-8")
     temporary.replace(registry)
     store.event("core", "Núcleo local iniciado; fila única disponível")
+    threading.Thread(target=reap_idle, daemon=True).start()
     try:
         server.serve_forever()
     finally:
         server.server_close()
+        service.stopping.set()
+        service.worker.join()
         lock.close()
 
 
 def mcp():
-    connection()  # Does not load the heavy engine.
     protocol = "2024-11-05"
+    handshake = None
     for line in sys.stdin:
         request = None
         try:
@@ -197,18 +292,20 @@ def mcp():
                 if protocol not in supported:
                     protocol = "2025-11-25"
                 result = {"protocolVersion": protocol, "capabilities": {"tools": {"listChanged": False}}, "serverInfo": {"name": "sonariel", "version": __version__}, "instructions": "Local CPU audio workflow. Query environment and project context before generating. generate returns a persistent job_id. Poll job_get; never resubmit with a different request_key after uncertainty."}
-                rpc("mcp_heartbeat", {"client": params.get("clientInfo", {}).get("name", "MCP client"), "protocol": protocol})
+                handshake = {"client": params.get("clientInfo", {}).get("name", "MCP client"), "protocol": protocol}
             elif method == "ping":
                 result = {}
             elif method == "tools/list":
-                capabilities = rpc('snapshot').get('capabilities', {})
                 result = {"tools": [{"name": "sonariel_" + name, **spec} for name, spec in METHODS.items()
-                                    if name != "mcp_heartbeat" and (name != 'fx_loop_render' or capabilities.get('loop_creation') is True)]}
+                                    if name != "mcp_heartbeat" and (name != 'fx_loop_render' or loop_creation_enabled(data_home()))]}
             elif method == "tools/call":
                 name = params["name"]
                 if not name.startswith("sonariel_") or name[9:] not in METHODS or name[9:] == "mcp_heartbeat":
                     raise ValueError("Unknown tool")
                 try:
+                    if handshake is not None:
+                        rpc("mcp_heartbeat", handshake)
+                        handshake = None
                     value = rpc(name[9:], params.get("arguments", {}))
                     result = {"content": [{"type": "text", "text": json.dumps(value, ensure_ascii=False)}], "isError": False}
                 except Exception as error:
@@ -231,6 +328,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("mode", choices=["serve", "mcp", "rpc", "connection", "identity"])
     parser.add_argument("--expected-version")
+    parser.add_argument("--desktop-pid", type=int)
     parser.add_argument("method", nargs="?")
     parser.add_argument("arguments", nargs="?", default="{}")
     args = parser.parse_args()
@@ -245,6 +343,8 @@ def main():
     elif args.mode == "mcp":
         mcp()
     elif args.mode == "connection":
+        if args.desktop_pid is not None:
+            rpc("__desktop_attach", {"pid": args.desktop_pid})
         print(json.dumps(connection()))
     else:
         try:

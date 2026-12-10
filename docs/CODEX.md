@@ -11,7 +11,7 @@ args = ['mcp']
 startup_timeout_sec = 30
 ```
 
-Reload the Codex client to discover newly registered tools. A server protocol test is recorded separately from registration. A test client handshake does not imply that a preexisting Codex conversation has loaded the server.
+Reload the Codex client to discover newly registered tools. Codex may keep a lightweight MCP process for each connection. Tool discovery does not start the shared audio core. The first tool call starts it if needed and records the handshake in the app. An idle core can stop while those MCP connections stay open, and the next tool call starts it again.
 
 The bundled skill is installed at `~/.agents/skills/sonariel/SKILL.md`. It describes music/voice/FX contracts, CPU memory limits, request-key recovery and reference/source semantics. Registration can update the exact known v0.2 skill with a timestamped backup. Custom/unknown existing skill content is preserved for review. Reload Codex after installing this expansion to discover its new tools; the existing installed server is not silently replaced by development builds.
 

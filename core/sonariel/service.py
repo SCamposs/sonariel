@@ -86,13 +86,23 @@ class Service(Library, MusicPresets, Production, Studio, Storage):
                     return True
         return False
 
+    def has_pending_work(self):
+        return (
+            self.active or self.local.owned()
+            or (self.setup_thread is not None and self.setup_thread.is_alive())
+            or bool(self.store.rows(
+                "SELECT id FROM jobs WHERE state IN ('queued','loading','submitted','generating') "
+                "OR (state='interrupted' AND remote_id IS NOT NULL) LIMIT 1"
+            ))
+        )
+
     def prepare_update(self):
         """Private desktop lifecycle operation, deliberately absent from MCP tools."""
         with self.mutation_lock:
-            if self.active or self.local.owned() or self.store.rows("SELECT id FROM jobs WHERE state IN ('queued','loading','submitted','generating') OR (state='interrupted' AND remote_id IS NOT NULL)"):
-                raise ValueError("Conclua a fila e resolva tarefas interrompidas antes de atualizar.")
             if self.setup_thread and self.setup_thread.is_alive():
                 raise ValueError("Aguarde a instalação do ambiente antes de atualizar.")
+            if self.has_pending_work():
+                raise ValueError("Conclua a fila e resolva tarefas interrompidas antes de atualizar.")
             if self.update_clients_running():
                 raise ValueError("Feche as conexões MCP do Sonariel (por exemplo, o cliente Codex) antes de atualizar.")
             if self.engine.owned_process():
@@ -383,6 +393,8 @@ class Service(Library, MusicPresets, Production, Studio, Storage):
             if not jobs:
                 if time.monotonic() >= next_storage_cleanup:
                     with self.mutation_lock:
+                        if self.stopping.is_set():
+                            return
                         try:
                             self.expire_storage_trash()
                         except (ValueError, OSError) as error:

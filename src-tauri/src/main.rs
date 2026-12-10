@@ -59,6 +59,7 @@ fn connect(app: &tauri::AppHandle, state: &Core) -> Result<Value, String> {
         env!("CARGO_PKG_VERSION"),
     )?;
     let output = core_command(app, "connection")?
+        .args(["--desktop-pid", &std::process::id().to_string()])
         .output()
         .map_err(|e| e.to_string())?;
     if !output.status.success() {
